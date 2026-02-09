@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: 'https://plu-backend-guje.onrender.com/api/posts',
+  baseURL: 'https://plu-backend-m7sb.onrender.com/api/posts',
 });
 
 API.interceptors.request.use((config) => {
@@ -13,7 +13,7 @@ API.interceptors.request.use((config) => {
 
 export const authAPI = {
   login: (phone: string, password: string) =>
-    axios.post('https://plu-backend-guje.onrender.com/api/auth/login', { phone, password }),
+    axios.post('https://plu-backend-m7sb.onrender.com/api/auth/login', { phone, password }),
 };
 
 export const postAPI = {
