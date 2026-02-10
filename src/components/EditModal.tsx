@@ -35,7 +35,7 @@ export default function EditModal({ post, onClose, onSuccess }: {
       const media_url = await uploadImage();
       setUploading(false);
 
-      await fetch(`https://plu-backend-guje.onrender.com/api/posts/update/${post.id}`, {
+      await fetch(`https://plu-backend-m7sb.onrender.com/api/posts/update/${post.id}`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`,
