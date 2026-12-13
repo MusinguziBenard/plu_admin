@@ -93,7 +93,7 @@ export default function Login() {
         </form>
         {error && <p style={{ color: '#FF6B6B', marginTop: 20, fontSize: 14 }}>{error}</p>}
         <p style={{ color: '#888', fontSize: 12, marginTop: 20 }}>
-          Admin: +256763313707 / admin123
+          
         </p>
       </div>
     </div>

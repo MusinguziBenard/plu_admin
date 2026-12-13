@@ -1,9 +1,6 @@
-// src/components/PostForm.tsx — FULL FILE: CLOUDINARY UPLOAD (LOGIC = PostListing.tsx)
+// src/components/PostForm.tsx — Neon Object Storage (no Cloudinary)
 import { useState } from 'react';
-import { postAPI } from '../api/api';
-
-const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/djug6gxbi/upload";
-const UPLOAD_PRESET = "plu_media_uploads";
+import { postAPI, uploadAPI } from '../api/api';
 
 const CATEGORIES = ['entertainment', 'community', 'service', 'poster', 'news', 'rally'];
 
@@ -20,23 +17,6 @@ export default function PostForm({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
-  const uploadToCloudinary = async (): Promise<string> => {
-    if (!file) throw new Error("No file selected");
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', UPLOAD_PRESET);
-
-    const res = await fetch(CLOUDINARY_URL, {
-      method: 'POST',
-      body: formData,
-    });
-
-    const data = await res.json();
-    if (!data.secure_url) throw new Error("Upload failed");
-    return data.secure_url;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !file || !category) return;
@@ -44,12 +24,12 @@ export default function PostForm({ onSuccess }: { onSuccess: () => void }) {
     setPosting(true);
     try {
       setUploading(true);
-      const media_url = await uploadToCloudinary();
+      const { key } = await uploadAPI.media(file);
       setUploading(false);
 
       await postAPI.create({
         title,
-        media_url,
+        media_url: key,
         media_type: 'image',
         category,
       });
@@ -57,11 +37,13 @@ export default function PostForm({ onSuccess }: { onSuccess: () => void }) {
       onSuccess();
       setTitle('');
       setFile(null);
-      (document.getElementById('file-input') as HTMLInputElement).value = '';
+      const input = document.getElementById('file-input') as HTMLInputElement | null;
+      if (input) input.value = '';
     } catch (err: any) {
-      alert(err.message || 'Failed to post');
+      alert(err.response?.data?.error || err.message || 'Failed to post');
     } finally {
       setPosting(false);
+      setUploading(false);
     }
   };
 
@@ -88,7 +70,7 @@ export default function PostForm({ onSuccess }: { onSuccess: () => void }) {
           style={{ width: '100%', padding: 10 }}
           required
         />
-        {uploading && <p>Uploading to Cloudinary...</p>}
+        {uploading && <p>Uploading to Neon storage...</p>}
       </div>
 
       <div style={{ marginBottom: 16 }}>

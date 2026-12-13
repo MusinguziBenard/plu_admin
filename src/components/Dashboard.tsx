@@ -1,10 +1,37 @@
-// src/components/Dashboard.tsx — FINAL: details + 25px radius + second row
+// src/components/Dashboard.tsx — Neon-compatible (signed image URLs)
 import { useEffect, useState } from 'react';
-import { postAPI } from '../api/api';
+import { postAPI, uploadAPI } from '../api/api';
 import type { Post } from '../types';
 import PostModal from './PostModal';
 import EditModal from './EditModal';
 import { useNavigate } from 'react-router-dom';
+
+/** Resolve photo_url (key or legacy URL) to a displayable src */
+function SignedThumb({ photoUrl }: { photoUrl?: string | null }) {
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!photoUrl) {
+      setSrc(null);
+      return;
+    }
+    (async () => {
+      try {
+        const url = await uploadAPI.signedUrl(photoUrl);
+        if (!cancelled) setSrc(url);
+      } catch {
+        if (!cancelled) setSrc(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [photoUrl]);
+
+  if (!src) {
+    return <div style={styles.noImage}>—</div>;
+  }
+  return <img src={src} style={styles.thumb} alt="" />;
+}
 
 export default function Dashboard() {
   const [posted, setPosted] = useState<Post[]>([]);
@@ -19,8 +46,8 @@ export default function Dashboard() {
         postAPI.getFeed(),
         postAPI.getPending()
       ]);
-      setPosted(feedRes.data);
-      setPending(pendingRes.data);
+      setPosted(Array.isArray(feedRes.data) ? feedRes.data : []);
+      setPending(Array.isArray(pendingRes.data) ? pendingRes.data : []);
     } catch (err: any) {
       if (err.response?.status === 401 || err.response?.status === 403) {
         localStorage.removeItem('token');
@@ -85,13 +112,19 @@ export default function Dashboard() {
                 <th>TITLE</th>
                 <th>DETAILS</th>
                 <th>USER</th>
-                <th>CAT</th>
+                <th>CATEGORY</th>
                 <th>ACTIONS</th>
               </tr>
             </thead>
             <tbody>
               {pending.map(p => (
-                <TableRow key={p.id} post={p} onApprove={handleApprove} onEdit={openEdit} onDelete={handleDelete} />
+                <TableRow
+                  key={p.id}
+                  post={p}
+                  onApprove={handleApprove}
+                  onEdit={openEdit}
+                  onDelete={handleDelete}
+                />
               ))}
             </tbody>
           </table>
@@ -109,7 +142,7 @@ export default function Dashboard() {
                 <th>TITLE</th>
                 <th>DETAILS</th>
                 <th>USER</th>
-                <th>LIKES</th>
+                <th>CATEGORY</th>
                 <th>ACTIONS</th>
               </tr>
             </thead>
@@ -138,11 +171,7 @@ const TableRow = ({ post, onApprove, onEdit, onDelete }: {
   return (
     <tr style={styles.row}>
       <td style={styles.cell}>
-        {post.photo_url ? (
-          <img src={post.photo_url} style={styles.thumb} alt="" />
-        ) : (
-          <div style={styles.noImage}>—</div>
-        )}
+        <SignedThumb photoUrl={post.photo_url} />
       </td>
       <td style={styles.cell}><strong>{post.title}</strong></td>
       <td style={styles.cell}>
@@ -150,7 +179,7 @@ const TableRow = ({ post, onApprove, onEdit, onDelete }: {
           {post.description || '—'}
         </div>
       </td>
-      <td style={styles.cell}>{post.user.name}</td>
+      <td style={styles.cell}>{post.user?.name || '—'}</td>
       <td style={styles.cell}><span style={styles.category}>{post.category}</span></td>
       <td style={styles.cell}>
         <div style={styles.actions}>
@@ -167,17 +196,17 @@ const TableRow = ({ post, onApprove, onEdit, onDelete }: {
 
 // STYLES — STATE HOUSE FINAL
 const styles: { [key: string]: React.CSSProperties } = {
-  container: { 
-    minHeight: '100vh', 
-    background: '#fff', 
-    color: '#000', 
+  container: {
+    minHeight: '100vh',
+    background: '#fff',
+    color: '#000',
     padding: '16px',
     fontFamily: 'system-ui, -apple-system, sans-serif'
   },
-  headerRow: { 
-    display: 'flex', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
+  headerRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     padding: '12px 0',
     borderBottom: '1px solid #eee',
     marginBottom: 12
@@ -185,26 +214,26 @@ const styles: { [key: string]: React.CSSProperties } = {
   logo: { display: 'flex', alignItems: 'baseline', gap: 6 },
   logoText: { fontSize: 28, fontWeight: '900', color: '#4CAF50' },
   logoSub: { fontSize: 13, color: '#666', fontWeight: '600' },
-  logoutBtn: { 
-    background: 'transparent', 
-    border: '1px solid #ccc', 
-    color: '#000', 
-    padding: '6px 12px', 
-    borderRadius: 8, 
+  logoutBtn: {
+    background: 'transparent',
+    border: '1px solid #ccc',
+    color: '#000',
+    padding: '6px 12px',
+    borderRadius: 8,
     fontSize: 14,
     cursor: 'pointer'
   },
-  secondRow: { 
-    display: 'flex', 
-    justifyContent: 'flex-end', 
-    marginBottom: 20 
+  secondRow: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    marginBottom: 20
   },
   addBtn: {
     background: '#FFD400',
     color: '#000',
     border: 'none',
     padding: '8px 16px',
-    borderRadius: 25,  // ← 25px RADIUS
+    borderRadius: 25,
     fontSize: 14,
     fontWeight: 'bold',
     cursor: 'pointer',
@@ -213,16 +242,16 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: 6
   },
   section: { marginBottom: 40 },
-  sectionTitle: { 
-    color: '#4CAF50', 
-    fontSize: 18, 
-    fontWeight: 'bold', 
+  sectionTitle: {
+    color: '#4CAF50',
+    fontSize: 18,
+    fontWeight: 'bold',
     margin: '0 0 12px 0',
     paddingLeft: 4
   },
-  tableWrapper: { 
-    overflowX: 'auto', 
-    border: '1px solid #eee', 
+  tableWrapper: {
+    overflowX: 'auto',
+    border: '1px solid #eee',
     borderRadius: 12,
     boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
   },
@@ -231,52 +260,52 @@ const styles: { [key: string]: React.CSSProperties } = {
   cell: { padding: '12px 8px', fontSize: 14, textAlign: 'left' },
   thumb: { width: 48, height: 48, borderRadius: 8, objectFit: 'cover' },
   noImage: { width: 48, height: 48, background: '#f5f5f5', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#999' },
-  details: { 
-    maxWidth: 180, 
-    whiteSpace: 'nowrap', 
-    overflow: 'hidden', 
+  details: {
+    maxWidth: 180,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
     textOverflow: 'ellipsis',
     fontSize: 13,
     color: '#555'
   },
-  category: { 
-    background: '#FFD400', 
-    color: '#000', 
-    padding: '2px 8px', 
-    borderRadius: 12, 
-    fontSize: 11, 
+  category: {
+    background: '#FFD400',
+    color: '#000',
+    padding: '2px 8px',
+    borderRadius: 12,
+    fontSize: 11,
     fontWeight: 'bold',
     display: 'inline-block'
   },
   actions: { display: 'flex', gap: 6, flexWrap: 'wrap' },
-  approveBtn: { 
-    background: '#4CAF50', 
-    color: '#fff', 
-    border: 'none', 
-    padding: '4px 8px', 
-    borderRadius: 6, 
-    fontSize: 11, 
-    fontWeight: 'bold', 
-    cursor: 'pointer' 
+  approveBtn: {
+    background: '#4CAF50',
+    color: '#fff',
+    border: 'none',
+    padding: '4px 8px',
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 'bold',
+    cursor: 'pointer'
   },
-  editBtn: { 
-    background: '#FFD400', 
-    color: '#000', 
-    border: 'none', 
-    padding: '4px 8px', 
-    borderRadius: 6, 
-    fontSize: 11, 
-    fontWeight: 'bold', 
-    cursor: 'pointer' 
+  editBtn: {
+    background: '#FFD400',
+    color: '#000',
+    border: 'none',
+    padding: '4px 8px',
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 'bold',
+    cursor: 'pointer'
   },
-  deleteBtn: { 
-    background: '#FF4444', 
-    color: '#fff', 
-    border: 'none', 
-    padding: '4px 8px', 
-    borderRadius: 6, 
-    fontSize: 11, 
-    fontWeight: 'bold', 
-    cursor: 'pointer' 
+  deleteBtn: {
+    background: '#FF4444',
+    color: '#fff',
+    border: 'none',
+    padding: '4px 8px',
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 'bold',
+    cursor: 'pointer'
   }
 };
