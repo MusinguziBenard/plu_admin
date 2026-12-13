@@ -43,26 +43,11 @@ export default function EditModal({ post, onClose, onSuccess }: {
         setUploading(false);
       }
 
-<<<<<<< HEAD
       await postAPI.update(post.id, {
         title,
         category,
         description,
         ...(media_url !== undefined ? { media_url } : {}),
-=======
-      await fetch(`https://plu-backend-m7sb.onrender.com/api/posts/update/${post.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ 
-          title, 
-          category, 
-          media_url, 
-          description  // ← SEND description
-        })
->>>>>>> ac3a0413b1049a9526c946ccd6526d9a3afb99f2
       });
 
       onSuccess();
