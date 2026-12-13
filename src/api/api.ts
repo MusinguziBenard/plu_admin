@@ -4,7 +4,11 @@ import axios from 'axios';
 export const BASE_URL = 'https://plu-backend-neon.onrender.com';
 
 const API = axios.create({
+<<<<<<< HEAD
   baseURL: `${BASE_URL}/api`,
+=======
+  baseURL: 'https://plu-backend-neon.onrender.com/api/posts',
+>>>>>>> ac3a0413b1049a9526c946ccd6526d9a3afb99f2
 });
 
 API.interceptors.request.use((config) => {
@@ -15,6 +19,7 @@ API.interceptors.request.use((config) => {
 
 export const authAPI = {
   login: (phone: string, password: string) =>
+<<<<<<< HEAD
     API.post('/auth/login', { phone, password }),
 };
 
@@ -59,4 +64,15 @@ export const uploadAPI = {
     });
     return res.data.url as string;
   },
+=======
+    axios.post('https://plu-backend-neon.onrender.com/api/auth/login', { phone, password }),
+};
+
+export const postAPI = {
+  getFeed: () => API.get('/feed'),
+  getPending: () => API.get('/admin/pending'),
+  create: (data: any) => API.post('/create', data),
+  approve: (id: string) => API.post(`/approve/${id}`),
+  delete: (id: string) => API.delete(`/admin/delete/${id}`),
+>>>>>>> ac3a0413b1049a9526c946ccd6526d9a3afb99f2
 };
