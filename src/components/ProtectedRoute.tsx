@@ -1,8 +1,8 @@
-// src/components/ProtectedRoute.tsx — FULL FILE: AUTH GUARD
-import { Navigate } from 'react-router-dom';
-import React from 'react';
+// src/components/ProtectedRoute.tsx — auth guard for all admin pages (renders nested routes)
+import { Navigate, Outlet } from 'react-router-dom';
+import { session } from '../api/api';
 
-export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const token = localStorage.getItem('token');
-  return token ? <>{children}</> : <Navigate to="/login" replace />;
+export default function ProtectedRoute() {
+  const ok = !!session.token() && session.user()?.role === 'admin';
+  return ok ? <Outlet /> : <Navigate to="/login" replace />;
 }

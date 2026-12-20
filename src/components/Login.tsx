@@ -1,7 +1,7 @@
 // src/components/Login.tsx — FULL FILE: LOGIN PAGE
 import { useState } from 'react';
-import { authAPI } from '../api/api';
-import { useNavigate } from 'react-router-dom';
+import { authAPI, errorMessage, session } from '../api/api';
+import { Navigate, useNavigate } from 'react-router-dom';
 
 export default function Login() {
   const [phone, setPhone] = useState('');
@@ -10,6 +10,10 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  if (session.token() && session.user()?.role === 'admin') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -17,7 +21,7 @@ export default function Login() {
 
     try {
       const res = await authAPI.login(phone, password);
-      const { token, user } = res.data;
+      const { token, refreshToken, user } = res.data;
 
       if (user.role !== 'admin') {
         setError('Access denied: Admin only');
@@ -25,10 +29,10 @@ export default function Login() {
         return;
       }
 
-      localStorage.setItem('token', token);
-      navigate('/dashboard');
+      session.save(token, refreshToken, user);
+      navigate('/dashboard', { replace: true });
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Login failed');
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }

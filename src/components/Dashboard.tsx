@@ -1,10 +1,11 @@
 // src/components/Dashboard.tsx — Neon-compatible (signed image URLs)
 import { useEffect, useState } from 'react';
-import { postAPI, uploadAPI } from '../api/api';
+import { postAPI, uploadAPI, errorMessage } from '../api/api';
 import type { Post } from '../types';
 import PostModal from './PostModal';
 import EditModal from './EditModal';
-import { useNavigate } from 'react-router-dom';
+import { useLoader } from '../hooks/useLoader';
+import { Empty, ErrorBanner, PageHeader, Spinner, useToast } from './ui';
 
 /** Resolve photo_url (key or legacy URL) to a displayable src */
 function SignedThumb({ photoUrl }: { photoUrl?: string | null }) {
@@ -34,137 +35,87 @@ function SignedThumb({ photoUrl }: { photoUrl?: string | null }) {
 }
 
 export default function Dashboard() {
-  const [posted, setPosted] = useState<Post[]>([]);
-  const [pending, setPending] = useState<Post[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
-  const navigate = useNavigate();
+  const { toast, show } = useToast();
 
-  const loadData = async () => {
-    try {
-      const [feedRes, pendingRes] = await Promise.all([
-        postAPI.getFeed(),
-        postAPI.getPending()
-      ]);
-      setPosted(Array.isArray(feedRes.data) ? feedRes.data : []);
-      setPending(Array.isArray(pendingRes.data) ? pendingRes.data : []);
-    } catch (err: any) {
-      if (err.response?.status === 401 || err.response?.status === 403) {
-        localStorage.removeItem('token');
-        navigate('/login');
-      }
-    }
+  const { data, loading, error, reload, refresh } = useLoader(async () => {
+    const [feedRes, pendingRes] = await Promise.all([postAPI.getFeed(), postAPI.getPending()]);
+    return {
+      posted: Array.isArray(feedRes.data) ? feedRes.data : [],
+      pending: Array.isArray(pendingRes.data) ? pendingRes.data : [],
+    };
+  }, [], 15000);
+  const posted = data?.posted ?? [];
+  const pending = data?.pending ?? [];
+
+  const act = async (fn: () => Promise<unknown>, okMsg: string) => {
+    try { await fn(); show(okMsg); refresh(); } catch (e) { show(errorMessage(e), true); }
   };
 
-  useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      navigate('/login');
-      return;
-    }
-    loadData();
-    const interval = setInterval(loadData, 10000);
-    return () => clearInterval(interval);
-  }, [navigate]);
-
-  const handleApprove = async (id: string) => {
-    await postAPI.approve(id);
-    loadData();
+  const handleApprove = (id: string) => act(() => postAPI.approve(id), 'Post approved');
+  const handleReject = (id: string) => {
+    const reason = window.prompt('Reason for rejecting (sent to the author, optional):');
+    if (reason === null) return;
+    act(() => postAPI.reject(id, reason || undefined), 'Post rejected');
   };
-
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Delete this post permanently?')) {
-      await postAPI.delete(id);
-      loadData();
-    }
+  const handleDelete = (id: string) => {
+    if (window.confirm('Delete this post permanently?')) act(() => postAPI.delete(id), 'Post deleted');
   };
-
-  const openEdit = (post: Post) => setEditingPost(post);
-  const closeEdit = () => setEditingPost(null);
 
   return (
-    <div style={styles.container}>
-      {/* HEADER ROW */}
-      <div style={styles.headerRow}>
-        <div style={styles.logo}>
-          <span style={styles.logoText}>PLU</span>
-          <span style={styles.logoSub}>ADMIN</span>
-        </div>
-        <button onClick={() => { localStorage.clear(); navigate('/login'); }} style={styles.logoutBtn}>
-          Logout
-        </button>
-      </div>
-
-      {/* SECOND ROW: ADD BUTTON */}
-      <div style={styles.secondRow}>
-        <button onClick={() => setShowCreate(true)} style={styles.addBtn}>
-          + Add Post
-        </button>
-      </div>
-
-      {/* PENDING TABLE */}
-      <div style={styles.section}>
-        <h3 style={styles.sectionTitle}>PENDING POSTS ({pending.length})</h3>
-        <div style={styles.tableWrapper}>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th>IMG</th>
-                <th>TITLE</th>
-                <th>DETAILS</th>
-                <th>USER</th>
-                <th>CATEGORY</th>
-                <th>ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pending.map(p => (
-                <TableRow
-                  key={p.id}
-                  post={p}
-                  onApprove={handleApprove}
-                  onEdit={openEdit}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* LIVE TABLE */}
-      <div style={styles.section}>
-        <h3 style={styles.sectionTitle}>LIVE POSTS ({posted.length})</h3>
-        <div style={styles.tableWrapper}>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th>IMG</th>
-                <th>TITLE</th>
-                <th>DETAILS</th>
-                <th>USER</th>
-                <th>CATEGORY</th>
-                <th>ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {posted.map(p => (
-                <TableRow key={p.id} post={p} onEdit={openEdit} onDelete={handleDelete} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* MODALS */}
-      {showCreate && <PostModal onClose={() => setShowCreate(false)} onSuccess={loadData} />}
-      {editingPost && <EditModal post={editingPost} onClose={closeEdit} onSuccess={loadData} />}
+    <div>
+      <PageHeader title="Posts">
+        <button onClick={() => setShowCreate(true)} style={styles.addBtn}>+ Add Post</button>
+      </PageHeader>
+      <ErrorBanner message={error} onRetry={reload} />
+      {loading && !data ? <Spinner /> : (
+        <>
+          <div style={styles.section}>
+            <h3 style={styles.sectionTitle}>PENDING POSTS ({pending.length})</h3>
+            <PostsTable posts={pending} onApprove={handleApprove} onReject={handleReject} onEdit={setEditingPost} onDelete={handleDelete} />
+          </div>
+          <div style={styles.section}>
+            <h3 style={styles.sectionTitle}>LIVE POSTS ({posted.length})</h3>
+            <PostsTable posts={posted} onEdit={setEditingPost} onDelete={handleDelete} />
+          </div>
+        </>
+      )}
+      {showCreate && <PostModal onClose={() => setShowCreate(false)} onSuccess={refresh} />}
+      {editingPost && <EditModal post={editingPost} onClose={() => setEditingPost(null)} onSuccess={refresh} />}
+      {toast}
     </div>
   );
 }
 
-const TableRow = ({ post, onApprove, onEdit, onDelete }: {
+function PostsTable({ posts, onApprove, onReject, onEdit, onDelete }: {
+  posts: Post[];
+  onApprove?: (id: string) => void;
+  onReject?: (id: string) => void;
+  onEdit: (p: Post) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <div style={styles.tableWrapper}>
+      <table style={styles.table}>
+        <thead>
+          <tr><th>IMG</th><th>TITLE</th><th>DETAILS</th><th>USER</th><th>CATEGORY</th><th>ACTIONS</th></tr>
+        </thead>
+        <tbody>
+          {posts.length === 0 && <tr><td colSpan={6}><Empty text="Nothing here" /></td></tr>}
+          {posts.map((p) => (
+            <TableRow key={p.id} post={p} onApprove={onApprove} onReject={onReject} onEdit={onEdit} onDelete={onDelete} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const TableRow = ({ post, onApprove, onReject, onEdit, onDelete }: {
   post: Post;
   onApprove?: (id: string) => void;
+  onReject?: (id: string) => void;
   onEdit: (post: Post) => void;
   onDelete: (id: string) => void;
 }) => {
@@ -185,6 +136,9 @@ const TableRow = ({ post, onApprove, onEdit, onDelete }: {
         <div style={styles.actions}>
           {onApprove && (
             <button onClick={() => onApprove(post.id)} style={styles.approveBtn}>Approve</button>
+          )}
+          {onReject && (
+            <button onClick={() => onReject(post.id)} style={styles.rejectBtn}>Reject</button>
           )}
           <button onClick={() => onEdit(post)} style={styles.editBtn}>Edit</button>
           <button onClick={() => onDelete(post.id)} style={styles.deleteBtn}>Delete</button>
@@ -287,6 +241,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontSize: 11,
     fontWeight: 'bold',
     cursor: 'pointer'
+  },
+  rejectBtn: {
+    background: '#888', color: '#fff', border: 'none', padding: '4px 8px',
+    borderRadius: 6, fontSize: 11, fontWeight: 'bold', cursor: 'pointer'
   },
   editBtn: {
     background: '#FFD400',
