@@ -48,8 +48,8 @@ export default function UsersPage() {
       </PageHeader>
       <ErrorBanner message={error} onRetry={reload} />
       {loading && !data ? <Spinner /> : (
-        <div style={ui.tableWrapper}>
-          <table style={ui.table}>
+        <div className="card tablewrap">
+          <table className="rt">
             <thead><tr><th>NAME</th><th>PHONE</th><th>LOCATION</th><th>ROLE</th><th>STATUS</th><th>JOINED</th><th>ACTIONS</th></tr></thead>
             <tbody>
               {users.length === 0 && <tr><td colSpan={7}><Empty text="No users found" /></td></tr>}
@@ -57,13 +57,13 @@ export default function UsersPage() {
                 const isMe = u.id === me?.id;
                 return (
                   <tr key={u.id}>
-                    <td style={ui.cell}><strong>{u.name}</strong></td>
-                    <td style={ui.cell}>{u.phone}</td>
-                    <td style={ui.cell}>{u.location || '—'}</td>
-                    <td style={ui.cell}><Badge text={u.role.toUpperCase()} bg={u.role === 'admin' ? colors.yellow : '#eee'} /></td>
-                    <td style={ui.cell}><Badge text={(u.status || 'active').toUpperCase()} bg={u.status === 'suspended' ? '#FFEBEE' : '#E8F5E9'} color={u.status === 'suspended' ? '#B71C1C' : '#1B5E20'} /></td>
-                    <td style={ui.cell}>{new Date(u.created_at).toLocaleDateString()}</td>
-                    <td style={ui.cell}>
+                    <td><strong>{u.name}</strong></td>
+                    <td>{u.phone}</td>
+                    <td>{u.location || '—'}</td>
+                    <td><Badge text={u.role.toUpperCase()} bg={u.role === 'admin' ? colors.yellow : '#eee'} /></td>
+                    <td><Badge text={(u.status || 'active').toUpperCase()} bg={u.status === 'suspended' ? '#FFEBEE' : '#E8F5E9'} color={u.status === 'suspended' ? '#B71C1C' : '#1B5E20'} /></td>
+                    <td>{new Date(u.created_at).toLocaleDateString()}</td>
+                    <td>
                       {isMe ? <span style={{ color: '#999', fontSize: 12 }}>you</span> : (
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <button style={btn(colors.yellow, '#000')} onClick={() => toggleRole(u)}>{u.role === 'admin' ? 'Demote' : 'Make admin'}</button>

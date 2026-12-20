@@ -46,8 +46,8 @@ export default function AdsPage() {
         </p>
       )}
       {loading && !data ? <Spinner /> : (
-        <div style={ui.tableWrapper}>
-          <table style={{ ...ui.table, minWidth: 900 }}>
+        <div className="card tablewrap">
+          <table className="rt">
             <thead>
               <tr><th>IMG</th><th>TITLE</th><th>TYPE</th><th>STATUS</th><th>PRIORITY</th><th>SCHEDULE</th><th>VIEWS / CLICKS</th><th>ACTIONS</th></tr>
             </thead>
@@ -58,21 +58,21 @@ export default function AdsPage() {
                 const ctr = a.impression_count ? ((a.click_count / a.impression_count) * 100).toFixed(1) : '0.0';
                 return (
                   <tr key={a.id}>
-                    <td style={ui.cell}>
+                    <td>
                       <img src={a.image_url} alt="" style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 6, background: '#f5f5f5' }} />
                     </td>
-                    <td style={ui.cell}>
+                    <td>
                       <strong>{a.title}</strong>
                       <div style={{ fontSize: 12, color: '#777', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {a.action_label ? `[${a.action_label}] ` : ''}{a.link_url || 'no link'}
                       </div>
                     </td>
-                    <td style={ui.cell}><Badge text={a.product_type.toUpperCase()} bg={colors.yellow} /></td>
-                    <td style={ui.cell}><Badge text={st.text} bg={st.bg} color={st.color} /></td>
-                    <td style={ui.cell}>{a.priority}</td>
-                    <td style={{ ...ui.cell, fontSize: 12 }}>{fmt(a.starts_at)}<br />→ {fmt(a.ends_at)}</td>
-                    <td style={ui.cell}>{a.impression_count} / {a.click_count}<div style={{ fontSize: 11, color: '#777' }}>{ctr}% CTR</div></td>
-                    <td style={ui.cell}>
+                    <td><Badge text={a.product_type.toUpperCase()} bg={colors.yellow} /></td>
+                    <td><Badge text={st.text} bg={st.bg} color={st.color} /></td>
+                    <td>{a.priority}</td>
+                    <td style={{ fontSize: 12 }}>{fmt(a.starts_at)}<br />→ {fmt(a.ends_at)}</td>
+                    <td>{a.impression_count} / {a.click_count}<div style={{ fontSize: 11, color: '#777' }}>{ctr}% CTR</div></td>
+                    <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button style={btn(a.is_active ? '#888' : colors.green)} onClick={() => toggle(a)}>{a.is_active ? 'Pause' : 'Activate'}</button>
                         <button style={btn(colors.yellow, '#000')} onClick={() => setEditing(a)}>Edit</button>

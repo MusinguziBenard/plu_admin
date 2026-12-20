@@ -1,19 +1,66 @@
-// src/components/Layout.tsx — shell for every admin page: top bar + nav + <Outlet/>
+// src/components/Layout.tsx — app shell: sidebar on desktop, slide-out drawer on phones
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { authAPI, session } from '../api/api';
 import ErrorBoundary from './ErrorBoundary';
+import { Icons } from './icons';
 
-const LINKS = [
-  { to: '/dashboard', label: 'Posts' },
-  { to: '/ads', label: 'Ads (BUBU)' },
-  { to: '/users', label: 'Users' },
-  { to: '/reports', label: 'Reports' },
-  { to: '/events', label: 'Live Events' },
-  { to: '/broadcast', label: 'Broadcast' },
+const GROUPS = [
+  { label: 'Main', links: [{ to: '/dashboard', label: 'Overview', icon: Icons.overview }] },
+  {
+    label: 'Content',
+    links: [
+      { to: '/posts', label: 'Posts', icon: Icons.posts },
+      { to: '/ads', label: 'Ads (BUBU)', icon: Icons.ads },
+      { to: '/events', label: 'Live Events', icon: Icons.events },
+    ],
+  },
+  {
+    label: 'Community',
+    links: [
+      { to: '/users', label: 'Users', icon: Icons.users },
+      { to: '/reports', label: 'Reports', icon: Icons.reports },
+      { to: '/broadcast', label: 'Broadcast', icon: Icons.broadcast },
+    ],
+  },
 ];
+const TITLES: Record<string, string> = Object.fromEntries(GROUPS.flatMap((g) => g.links.map((l) => [l.to, l.label])));
+
+/**
+ * Tables turn into stacked cards on phones. The CSS needs each <td> to know its column name,
+ * so copy header text into data-label whenever the page changes (incl. polling refreshes).
+ */
+function useTableLabels(root: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const label = () => {
+      el.querySelectorAll('table.rt').forEach((t) => {
+        const heads = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent?.trim() || '');
+        t.querySelectorAll('tbody tr').forEach((tr) => {
+          Array.from(tr.children).forEach((td, i) => {
+            if (!td.hasAttribute('colspan') && td.getAttribute('data-label') !== heads[i]) td.setAttribute('data-label', heads[i] || '');
+          });
+        });
+      });
+    };
+    label();
+    const mo = new MutationObserver(label);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [root]);
+}
 
 export default function Layout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const contentRef = useRef<HTMLElement>(null);
+  const user = session.user();
+  useTableLabels(contentRef);
+
+  useEffect(() => setOpen(false), [pathname]); // close the drawer after navigating
+
   const logout = async () => {
     await authAPI.logout();
     session.clear();
@@ -21,48 +68,37 @@ export default function Layout() {
   };
 
   return (
-    <div style={s.container}>
-      <div style={s.headerRow}>
-        <div style={s.logo}>
-          <span style={s.logoText}>PLU</span>
-          <span style={s.logoSub}>ADMIN</span>
-        </div>
-        <button onClick={logout} style={s.logoutBtn}>Logout</button>
-      </div>
-      <nav style={s.nav}>
-        {LINKS.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            style={({ isActive }) => ({ ...s.link, ...(isActive ? s.linkActive : {}) })}
-          >
-            {l.label}
-          </NavLink>
+    <div className="app">
+      <aside className={`sidebar${open ? ' open' : ''}`}>
+        <div className="brand"><b>PLU</b><span>ADMIN</span></div>
+        {GROUPS.map((g) => (
+          <div key={g.label}>
+            <div className="nav-group">{g.label}</div>
+            {g.links.map((l) => (
+              <NavLink key={l.to} to={l.to} end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+                {l.icon}{l.label}
+              </NavLink>
+            ))}
+          </div>
         ))}
-      </nav>
-      {/* keyed by pathname so a crash on one page doesn't stick when you navigate away */}
-      <PageBoundary />
+        <div className="sidebar-foot">
+          <div className="me"><b>{user?.name || 'Admin'}</b>{user?.phone}</div>
+          <button className="logout" onClick={logout}>{Icons.logout}Logout</button>
+        </div>
+      </aside>
+      <div className={`scrim${open ? ' show' : ''}`} onClick={() => setOpen(false)} />
+
+      <div className="main">
+        <header className="topbar">
+          <button onClick={() => setOpen(true)} aria-label="Open menu">{Icons.menu}</button>
+          <span className="t">{TITLES[pathname] || 'Admin'}</span>
+          <span className="b">PLU</span>
+        </header>
+        <main className="content" ref={contentRef}>
+          {/* keyed by path so a crash on one page doesn't stick when you navigate away */}
+          <ErrorBoundary key={pathname}><Outlet /></ErrorBoundary>
+        </main>
+      </div>
     </div>
   );
 }
-
-function PageBoundary() {
-  const { pathname } = useLocation();
-  return (
-    <ErrorBoundary key={pathname}>
-      <Outlet />
-    </ErrorBoundary>
-  );
-}
-
-const s: { [k: string]: React.CSSProperties } = {
-  container: { minHeight: '100vh', background: '#fff', color: '#000', padding: 16, fontFamily: 'system-ui, -apple-system, sans-serif', maxWidth: 1200, margin: '0 auto' },
-  headerRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #eee', marginBottom: 12 },
-  logo: { display: 'flex', alignItems: 'baseline', gap: 6 },
-  logoText: { fontSize: 28, fontWeight: 900, color: '#4CAF50' },
-  logoSub: { fontSize: 13, color: '#666', fontWeight: 600 },
-  logoutBtn: { background: 'transparent', border: '1px solid #ccc', color: '#000', padding: '6px 12px', borderRadius: 8, fontSize: 14, cursor: 'pointer' },
-  nav: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 },
-  link: { padding: '7px 14px', borderRadius: 20, fontSize: 14, fontWeight: 600, textDecoration: 'none', color: '#333', background: '#f3f3f3' },
-  linkActive: { background: '#FFD400', color: '#000' },
-};

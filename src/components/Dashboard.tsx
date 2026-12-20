@@ -96,8 +96,8 @@ function PostsTable({ posts, onApprove, onReject, onEdit, onDelete }: {
   onDelete: (id: string) => void;
 }) {
   return (
-    <div style={styles.tableWrapper}>
-      <table style={styles.table}>
+    <div className="card tablewrap">
+      <table className="rt">
         <thead>
           <tr><th>IMG</th><th>TITLE</th><th>DETAILS</th><th>USER</th><th>CATEGORY</th><th>ACTIONS</th></tr>
         </thead>
@@ -120,19 +120,19 @@ const TableRow = ({ post, onApprove, onReject, onEdit, onDelete }: {
   onDelete: (id: string) => void;
 }) => {
   return (
-    <tr style={styles.row}>
-      <td style={styles.cell}>
+    <tr>
+      <td>
         <SignedThumb photoUrl={post.photo_url} />
       </td>
-      <td style={styles.cell}><strong>{post.title}</strong></td>
-      <td style={styles.cell}>
+      <td><strong>{post.title}</strong></td>
+      <td>
         <div style={styles.details}>
           {post.description || '—'}
         </div>
       </td>
-      <td style={styles.cell}>{post.user?.name || '—'}</td>
-      <td style={styles.cell}><span style={styles.category}>{post.category}</span></td>
-      <td style={styles.cell}>
+      <td>{post.user?.name || '—'}</td>
+      <td><span style={styles.category}>{post.category}</span></td>
+      <td>
         <div style={styles.actions}>
           {onApprove && (
             <button onClick={() => onApprove(post.id)} style={styles.approveBtn}>Approve</button>
@@ -197,7 +197,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   section: { marginBottom: 40 },
   sectionTitle: {
-    color: '#4CAF50',
+    color: '#111827',
     fontSize: 18,
     fontWeight: 'bold',
     margin: '0 0 12px 0',

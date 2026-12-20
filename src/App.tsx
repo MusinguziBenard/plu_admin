@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
+import Overview from './pages/Overview';
 import Dashboard from './components/Dashboard';
 import AdsPage from './pages/AdsPage';
 import UsersPage from './pages/UsersPage';
@@ -22,7 +23,8 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dashboard" element={<Overview />} />
+            <Route path="/posts" element={<Dashboard />} />
             <Route path="/ads" element={<AdsPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/reports" element={<ReportsPage />} />

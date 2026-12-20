@@ -46,8 +46,8 @@ export default function ReportsPage() {
       </PageHeader>
       <ErrorBanner message={error} onRetry={reload} />
       {loading && !data ? <Spinner /> : (
-        <div style={ui.tableWrapper}>
-          <table style={{ ...ui.table, minWidth: 800 }}>
+        <div className="card tablewrap">
+          <table className="rt">
             <thead><tr><th>REPORTED</th><th>REASON</th><th>BY</th><th>DATE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
             <tbody>
               {reports.length === 0 && <tr><td colSpan={6}><Empty text="No reports" /></td></tr>}
@@ -57,15 +57,15 @@ export default function ReportsPage() {
                 const hasComment = !!(r.comment || r.Comment);
                 return (
                   <tr key={r.id}>
-                    <td style={{ ...ui.cell, maxWidth: 240 }}>{targetOf(r)}</td>
-                    <td style={ui.cell}>
+                    <td style={{ maxWidth: 240 }}>{targetOf(r)}</td>
+                    <td>
                       <strong>{r.reason}</strong>
                       {r.description && <div style={{ fontSize: 12, color: '#666' }}>{r.description}</div>}
                     </td>
-                    <td style={ui.cell}>{r.reporter?.name || '—'}</td>
-                    <td style={ui.cell}>{new Date(r.created_at).toLocaleDateString()}</td>
-                    <td style={ui.cell}><Badge text={r.status.replace('_', ' ').toUpperCase()} bg={st.bg} color={st.color} /></td>
-                    <td style={ui.cell}>
+                    <td>{r.reporter?.name || '—'}</td>
+                    <td>{new Date(r.created_at).toLocaleDateString()}</td>
+                    <td><Badge text={r.status.replace('_', ' ').toUpperCase()} bg={st.bg} color={st.color} /></td>
+                    <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {hasPost && <button style={btn(colors.red)} onClick={() => confirmDo('Delete the reported post?', () => reportAPI.setStatus(r.id, 'action_taken', 'delete_post'), 'Post deleted')}>Delete post</button>}
                         {hasComment && <button style={btn(colors.red)} onClick={() => confirmDo('Delete the reported comment?', () => reportAPI.setStatus(r.id, 'action_taken', 'delete_comment'), 'Comment deleted')}>Delete comment</button>}

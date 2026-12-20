@@ -31,8 +31,8 @@ export default function EventsPage() {
       </PageHeader>
       <ErrorBanner message={error} onRetry={reload} />
       {loading && !data ? <Spinner /> : (
-        <div style={ui.tableWrapper}>
-          <table style={ui.table}>
+        <div className="card tablewrap">
+          <table className="rt">
             <thead><tr><th>TITLE</th><th>STARTS</th><th>STATUS</th><th>VIEWERS</th><th>ACTIONS</th></tr></thead>
             <tbody>
               {events.length === 0 && <tr><td colSpan={5}><Empty text="No events" /></td></tr>}
@@ -40,11 +40,11 @@ export default function EventsPage() {
                 const st = STATUS_STYLE[ev.status] || STATUS_STYLE.ended;
                 return (
                   <tr key={ev.id}>
-                    <td style={ui.cell}><strong>{ev.title}</strong><div style={{ fontSize: 12, color: '#777', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.stream_url}</div></td>
-                    <td style={ui.cell}>{new Date(ev.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td>
-                    <td style={ui.cell}><Badge text={ev.status.toUpperCase()} bg={st.bg} color={st.color} /></td>
-                    <td style={ui.cell}>{ev.viewer_count ?? 0}</td>
-                    <td style={ui.cell}>
+                    <td><strong>{ev.title}</strong><div style={{ fontSize: 12, color: '#777', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.stream_url}</div></td>
+                    <td>{new Date(ev.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                    <td><Badge text={ev.status.toUpperCase()} bg={st.bg} color={st.color} /></td>
+                    <td>{ev.viewer_count ?? 0}</td>
+                    <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {ev.status === 'scheduled' && <button style={btn(colors.green)} onClick={() => act(() => eventAPI.setStatus(ev.id, 'live'), 'Event is live')}>Go live</button>}
                         {ev.status === 'live' && <button style={btn('#888')} onClick={() => act(() => eventAPI.setStatus(ev.id, 'ended'), 'Event ended')}>End</button>}
