@@ -35,10 +35,11 @@ function goToLogin() {
 }
 
 export function errorMessage(err: unknown): string {
-  const e = err as AxiosError<{ error?: string; message?: string }>;
+  const e = err as AxiosError<{ error?: string; message?: string; details?: string }>;
   if (e?.response) {
     const d = e.response.data;
-    return d?.error || d?.message || `Request failed (${e.response.status})`;
+    const base = d?.error || d?.message || `Request failed (${e.response.status})`;
+    return d?.details ? `${base} — ${d.details}` : base;
   }
   if (e?.code === 'ECONNABORTED') return 'The server took too long to respond. Try again.';
   if (e?.message === 'Network Error') return 'Cannot reach the server. Check your connection.';
